@@ -12,12 +12,19 @@
 		</div>
 
 		<template v-else-if="status === 'ready'">
-			<h1 class="article-view__title">{{ pageTitle }}</h1>
-			<article
-				class="article-view__content mw-body-content mw-parser-output"
-				v-html="articleHtml"
-				@click="handleLinkClick"
-			/>
+			<div class="article-view__layout">
+				<div class="article-view__main">
+					<h1 class="article-view__title">{{ pageTitle }}</h1>
+					<article
+						class="article-view__content mw-body-content mw-parser-output"
+						v-html="articleHtml"
+						@click="handleLinkClick"
+					/>
+				</div>
+				<aside class="article-view__sidebar">
+					<ExplorationPanel :title="pageTitle" />
+				</aside>
+			</div>
 		</template>
 	</div>
 </template>
@@ -27,25 +34,28 @@ import { ref, computed, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { CdxProgressBar, CdxMessage } from '@wikimedia/codex';
 import { getArticle } from '@/services/wikipedia';
+import ExplorationPanel from '@/components/ExplorationPanel.vue';
 
 export default {
 	name: 'ArticleView',
 	components: {
 		CdxProgressBar,
-		CdxMessage
+		CdxMessage,
+		ExplorationPanel
 	},
 	setup() {
 		const route = useRoute();
 		const router = useRouter();
 
 		const articleHtml = ref( '' );
+		const actualTitle = ref( '' ); // The real title after following redirects
 		const status = ref( 'loading' ); // loading | ready | error
 		const error = ref( '' );
+		const lastFetchedTitle = ref( '' ); // Prevent duplicate fetches after redirect
 
-		// Format the page title for display (replace underscores with spaces)
+		// Display the actual title (after redirect resolution)
 		const pageTitle = computed( () => {
-			const title = route.params.title || '';
-			return decodeURIComponent( title ).replace( /_/g, ' ' );
+			return actualTitle.value || decodeURIComponent( route.params.title || '' ).replace( /_/g, ' ' );
 		} );
 
 		/**
@@ -58,11 +68,30 @@ export default {
 				return;
 			}
 
+			// Skip if we already fetched this title (prevents duplicate fetch after redirect)
+			const normalizedTitle = decodeURIComponent( title ).replace( /_/g, ' ' );
+			if ( normalizedTitle === lastFetchedTitle.value ) {
+				return;
+			}
+
 			status.value = 'loading';
 			error.value = '';
 
 			try {
-				articleHtml.value = await getArticle( title );
+				const result = await getArticle( title );
+				articleHtml.value = result.html;
+				actualTitle.value = result.title;
+				lastFetchedTitle.value = result.title; // Track the actual title we fetched
+
+				// If we were redirected, update the URL to reflect the actual page
+				if ( result.redirectedFrom ) {
+					const newPath = `/wiki/${ encodeURIComponent( result.title.replace( / /g, '_' ) ) }`;
+					router.replace( {
+						path: newPath,
+						query: route.query
+					} );
+				}
+
 				status.value = 'ready';
 			} catch ( e ) {
 				console.error( 'Failed to fetch article:', e );
@@ -124,9 +153,38 @@ export default {
 @import '@wikimedia/codex-design-tokens/theme-wikimedia-ui.less';
 
 .article-view {
-	max-width: 960px;
+	max-width: 1200px;
 	margin: 0 auto;
 	padding: @spacing-100;
+
+	&__layout {
+		display: grid;
+		grid-template-columns: 1fr 320px;
+		gap: @spacing-150;
+
+		@media ( max-width: @max-width-breakpoint-tablet ) {
+			grid-template-columns: 1fr;
+		}
+	}
+
+	&__main {
+		min-width: 0; // Prevent grid blowout
+	}
+
+	&__sidebar {
+		position: sticky;
+		top: @spacing-100;
+		align-self: start;
+		max-height: calc( 100vh - @spacing-200 );
+		overflow-y: auto;
+
+		@media ( max-width: @max-width-breakpoint-tablet ) {
+			position: static;
+			max-height: none;
+			order: -1; // Show above article on mobile
+			margin-bottom: @spacing-100;
+		}
+	}
 
 	&__loading {
 		display: flex;

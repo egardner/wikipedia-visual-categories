@@ -9,9 +9,10 @@ const USER_AGENT = 'WikiHackStarter/0.1 (Wikimedia Hackathon Prototype)';
 
 /**
  * Fetch an article's HTML from the Parsoid endpoint.
+ * Follows redirects and returns information about the final page.
  *
  * @param {string} title - Article title
- * @return {Promise<string>} HTML content of the article
+ * @return {Promise<{html: string, title: string, redirectedFrom: string|null}>} Article data
  */
 export async function getArticle( title ) {
 	const encodedTitle = encodeURIComponent( title.replace( / /g, '_' ) );
@@ -25,6 +26,22 @@ export async function getArticle( title ) {
 
 	if ( !response.ok ) {
 		throw new Error( `Failed to fetch article: ${ response.status } ${ response.statusText }` );
+	}
+
+	// Check if we were redirected
+	let finalTitle = title.replace( /_/g, ' ' );
+	let redirectedFrom = null;
+
+	if ( response.redirected && response.url ) {
+		// Extract title from final URL
+		// URL format: https://en.wikipedia.org/w/rest.php/v1/page/Title/html?redirect=no
+		const urlMatch = response.url.match( /\/page\/([^/]+)\/html/ );
+		if ( urlMatch ) {
+			finalTitle = decodeURIComponent( urlMatch[ 1 ] ).replace( /_/g, ' ' );
+			if ( finalTitle !== title.replace( /_/g, ' ' ) ) {
+				redirectedFrom = title;
+			}
+		}
 	}
 
 	const html = await response.text();
@@ -149,7 +166,11 @@ export async function getArticle( title ) {
 		} );
 	}
 
-	return bodyContent.innerHTML;
+	return {
+		html: bodyContent.innerHTML,
+		title: finalTitle,
+		redirectedFrom
+	};
 }
 
 /**
