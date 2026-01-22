@@ -725,14 +725,15 @@ export default {
 <style scoped lang="less">
 @import '@wikimedia/codex-design-tokens/theme-wikimedia-ui.less';
 
+
 .explore {
-	--bg-dark: #0d0d0d;
-	--bg-card: rgba( 13, 13, 13, 0.85 );
-	--text-primary: #fff;
+	--bg-dark: #141413;
+	--bg-card: var(--bg-dark);
+	--text-primary: #fafaf8;
 	--text-secondary: rgba( 255, 255, 255, 0.7 );
 	--text-muted: rgba( 255, 255, 255, 0.4 );
 	--link-color: #3246FF;
-	--dot-color: rgba( 255, 255, 255, 0.5 );
+	--dot-color: rgba( 250, 250, 248, 0.5 );
 }
 
 .explore {
@@ -891,7 +892,6 @@ export default {
 	&__article-block {
 		width: clamp( 250px, 35vw, 400px );
 		background: var( --bg-card );
-		backdrop-filter: blur( 12px );
 		padding: @spacing-100 @spacing-125;
 		animation: article-fade-in 0.7s ease-out 0.15s backwards;
 
