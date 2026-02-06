@@ -48,6 +48,12 @@
 							{{ data.metadata.subcatCount }} subcategories
 						</span>
 					</div>
+					<RouterLink
+						:to="`/category/${encodeURIComponent(route.params.title)}/explore`"
+						class="category-view__explore-btn"
+					>
+						Explore
+					</RouterLink>
 				</div>
 			</header>
 
@@ -340,6 +346,7 @@ export default {
 		watch( () => route.params.title, fetchData, { immediate: true } );
 
 		return {
+			route,
 			status,
 			error,
 			data,
@@ -511,6 +518,35 @@ export default {
 
 		&:last-child::after {
 			content: none;
+		}
+	}
+
+	&__explore-btn {
+		display: inline-block;
+		margin-top: @spacing-100;
+		padding: @spacing-50 @spacing-150;
+		background: rgba( 255, 255, 255, 0.2 );
+		backdrop-filter: blur( 8px );
+		border-radius: @border-radius-pill;
+		color: @color-inverted-fixed;
+		text-decoration: none;
+		font-weight: @font-weight-semi-bold;
+		font-size: @font-size-medium;
+		transition: background-color 0.15s, transform 0.15s;
+
+		&:hover {
+			background: rgba( 255, 255, 255, 0.3 );
+			transform: translateY( -2px );
+		}
+
+		.category-view__hero:not( .category-view__hero--has-image ) & {
+			background: @background-color-progressive-subtle;
+			color: @color-progressive;
+
+			&:hover {
+				background: @background-color-progressive;
+				color: @color-inverted-fixed;
+			}
 		}
 	}
 
